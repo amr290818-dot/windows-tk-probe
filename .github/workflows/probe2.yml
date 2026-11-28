@@ -1,0 +1,25 @@
+name: windows-tk-probe-push
+on: [push, workflow_dispatch]
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow pyinstaller
+      - name: Run probe from source
+        run: python probe.py
+      - name: Build exe
+        run: pyinstaller --onefile --noconsole probe.py
+      - name: Run exe
+        run: |
+          Start-Process -FilePath dist\probe.exe -ArgumentList '--smoke' -Wait -PassThru | ForEach-Object { "exe exit code: $($_.ExitCode)" }
+          Get-ChildItem *.png | Select-Object Name,Length
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: "*.png"
